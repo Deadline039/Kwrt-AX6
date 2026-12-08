@@ -78,12 +78,23 @@ bash devices/qualcommax_ipq807x/diy.sh
 mkdir -p devices/qualcommax_ipq807x/patches
 cp -Rn devices/common/patches/. devices/qualcommax_ipq807x/patches/
 
+imagebuilder_patch="devices/qualcommax_ipq807x/patches/imagebuilder.patch"
+if [[ "$(sed -n '3p' "$imagebuilder_patch")" != '@@ -369,14 +369,6 @@ define Image/gzip-ext4-padded-squashfs' ]]; then
+	echo "错误：Kwrt imagebuilder.patch 的旧 targz hunk 已变化，请重新适配。" >&2
+	exit 1
+fi
+
+# 当前 OpenWrt 已为 targz 增加文件系统条件，改由本仓库的适配补丁删除该段。
+sed -i '3,17d' "$imagebuilder_patch"
+
 while IFS= read -r patch_file; do
 	patch -d . --no-backup-if-mismatch --fuzz=1 -p1 -i "$patch_file"
 done < <(find devices/qualcommax_ipq807x/patches -maxdepth 1 -type f -name '*.patch' ! -name '*.revert.patch' ! -name '*.bin.patch' | sort)
 
-git apply --check "${repo_root}/patches/100-redmi-ax6-stock-512m.patch"
-git apply "${repo_root}/patches/100-redmi-ax6-stock-512m.patch"
+while IFS= read -r patch_file; do
+	git apply --check "$patch_file"
+	git apply "$patch_file"
+done < <(find "${repo_root}/patches" -maxdepth 1 -type f -name '*.patch' | sort)
 
 cp devices/common/.config .config
 sed -i \
