@@ -1,0 +1,202 @@
+diff --git a/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq807x b/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq807x
+--- a/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq807x
++++ b/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq807x
+@@ -51,6 +51,7 @@ prpl,haze)
+ 	ubootenv_add_mmc "0:APPSBLENV" "" "0x0" "0x40000" "0x400" "0x100"
+ 	;;
+ redmi,ax6|\
++redmi,ax6-stock-512m|\
+ redmi,ax6-stock|\
+ xiaomi,ax3600|\
+ xiaomi,ax3600-stock|\
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq8071-ax6-stock-512m.dts b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq8071-ax6-stock-512m.dts
+new file mode 100644
+--- /dev/null
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq8071-ax6-stock-512m.dts
+@@ -0,0 +1,104 @@
++// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++
++#include "ipq8071-ax6-stock.dts"
++
++/ {
++	model = "Redmi AX6 (stock layout, 512 MiB NAND)";
++	compatible = "redmi,ax6-stock-512m", "qcom,ipq8074";
++};
++
++&qpic_nand {
++	/* 接收 U-Boot 的 SMEM 修正，但保持禁用，内核使用下方固定分区。 */
++	partitions {
++		status = "disabled";
++	};
++
++	nand@0 {
++		/delete-node/ partitions;
++
++		partitions {
++			compatible = "fixed-partitions";
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			partition@0 {
++				label = "0:sbl1";
++				reg = <0x0 0x100000>;
++				read-only;
++			};
++
++			partition@100000 {
++				label = "0:mibib";
++				reg = <0x100000 0x100000>;
++				read-only;
++			};
++
++			partition@200000 {
++				label = "0:qsee";
++				reg = <0x200000 0x300000>;
++				read-only;
++			};
++
++			partition@500000 {
++				label = "0:devcfg";
++				reg = <0x500000 0x80000>;
++				read-only;
++			};
++
++			partition@580000 {
++				label = "0:rpm";
++				reg = <0x580000 0x80000>;
++				read-only;
++			};
++
++			partition@600000 {
++				label = "0:cdt";
++				reg = <0x600000 0x80000>;
++				read-only;
++			};
++
++			partition@680000 {
++				label = "0:appsblenv";
++				reg = <0x680000 0x80000>;
++			};
++
++			partition@700000 {
++				label = "0:appsbl";
++				reg = <0x700000 0x100000>;
++				read-only;
++			};
++
++			partition@800000 {
++				label = "0:art";
++				reg = <0x800000 0x80000>;
++				read-only;
++			};
++
++			partition@880000 {
++				label = "bdata";
++				reg = <0x880000 0x80000>;
++			};
++
++			partition@900000 {
++				label = "crash";
++				reg = <0x900000 0x80000>;
++			};
++
++			partition@980000 {
++				label = "crash_syslog";
++				reg = <0x980000 0x80000>;
++			};
++
++			rootfs: partition@a00000 {
++				label = "rootfs";
++				reg = <0x00a00000 0x1e640000>;
++			};
++
++			partition@1f040000 {
++				label = "rsvd0";
++				reg = <0x1f040000 0x80000>;
++				read-only;
++			};
++		};
++	};
++};
+diff --git a/target/linux/qualcommax/image/ipq807x.mk b/target/linux/qualcommax/image/ipq807x.mk
+--- a/target/linux/qualcommax/image/ipq807x.mk
++++ b/target/linux/qualcommax/image/ipq807x.mk
+@@ -404,6 +404,13 @@ define Device/redmi_ax6-stock
+ endef
+ TARGET_DEVICES += redmi_ax6-stock
+ 
++define Device/redmi_ax6-stock-512m
++	$(call Device/redmi_ax6-stock)
++	DEVICE_VARIANT := (stock layout, 512 MiB NAND)
++	SUPPORTED_DEVICES += redmi,ax6-stock
++endef
++TARGET_DEVICES += redmi_ax6-stock-512m
++
+ define Device/spectrum_sax1v1k
+ 	$(call Device/FitImage)
+ 	$(call Device/EmmcImage)
+diff --git a/target/linux/qualcommax/ipq807x/base-files/etc/board.d/01_leds b/target/linux/qualcommax/ipq807x/base-files/etc/board.d/01_leds
+--- a/target/linux/qualcommax/ipq807x/base-files/etc/board.d/01_leds
++++ b/target/linux/qualcommax/ipq807x/base-files/etc/board.d/01_leds
+@@ -49,6 +49,7 @@ netgear,wax630)
+ 	ucidef_set_led_netdev "lan2" "LAN2" "lan2:green" "lan2"
+ 	;;
+ redmi,ax6|\
++redmi,ax6-stock-512m|\
+ redmi,ax6-stock)
+ 	ucidef_set_led_netdev "wan" "WAN" "blue:network" "wan"
+ 	;;
+diff --git a/target/linux/qualcommax/ipq807x/base-files/etc/board.d/02_network b/target/linux/qualcommax/ipq807x/base-files/etc/board.d/02_network
+--- a/target/linux/qualcommax/ipq807x/base-files/etc/board.d/02_network
++++ b/target/linux/qualcommax/ipq807x/base-files/etc/board.d/02_network
+@@ -43,6 +43,7 @@ ipq807x_setup_interfaces()
+ 	linksys,mx4300|\
+ 	prpl,haze|\
+ 	redmi,ax6|\
++	redmi,ax6-stock-512m|\
+ 	redmi,ax6-stock|\
+ 	spectrum,sax1v1k|\
+ 	inseego,fg2000|\
+diff --git a/target/linux/qualcommax/ipq807x/base-files/etc/hotplug.d/firmware/11-ath11k-caldata b/target/linux/qualcommax/ipq807x/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
+--- a/target/linux/qualcommax/ipq807x/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
++++ b/target/linux/qualcommax/ipq807x/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
+@@ -29,6 +29,7 @@ case "$FIRMWARE" in
+ 	netgear,wax630|\
+ 	qnap,301w|\
+ 	redmi,ax6|\
++	redmi,ax6-stock-512m|\
+ 	redmi,ax6-stock|\
+ 	tplink,deco-x80-5g|\
+ 	xiaomi,ax3600|\
+diff --git a/target/linux/qualcommax/ipq807x/base-files/etc/init.d/bootcount b/target/linux/qualcommax/ipq807x/base-files/etc/init.d/bootcount
+--- a/target/linux/qualcommax/ipq807x/base-files/etc/init.d/bootcount
++++ b/target/linux/qualcommax/ipq807x/base-files/etc/init.d/bootcount
+@@ -21,6 +21,7 @@ boot() {
+ 	netgear,wax630)
+ 		fw_setenv boot_count 0
+ 	;;
++	redmi,ax6-stock-512m|\
+ 	redmi,ax6-stock|\
+ 	xiaomi,ax3600-stock|\
+ 	xiaomi,ax9000-stock)
+diff --git a/target/linux/qualcommax/ipq807x/base-files/lib/upgrade/platform.sh b/target/linux/qualcommax/ipq807x/base-files/lib/upgrade/platform.sh
+--- a/target/linux/qualcommax/ipq807x/base-files/lib/upgrade/platform.sh
++++ b/target/linux/qualcommax/ipq807x/base-files/lib/upgrade/platform.sh
+@@ -136,6 +136,16 @@ platform_do_upgrade() {
+ 		CI_DATA_UBIPART="rootfs"
+ 		nand_do_upgrade "$1"
+ 		;;
++	redmi,ax6-stock-512m)
++		# 512 MiB 版本固定使用合并后的单一 rootfs 分区。
++		fw_setenv flag_boot_rootfs 0
++		fw_setenv flag_last_success 0
++		fw_setenv flag_boot_success 1
++		fw_setenv flag_try_sys1_failed 0
++		fw_setenv flag_try_sys2_failed 8
++		CI_UBIPART="rootfs"
++		nand_do_upgrade "$1"
++		;;
+ 	redmi,ax6-stock|\
+ 	xiaomi,ax3600-stock|\
+ 	xiaomi,ax9000-stock)
+

@@ -1,0 +1,4 @@
+openwrt/
+kwrt-upstream/
+artifacts/
+*.log

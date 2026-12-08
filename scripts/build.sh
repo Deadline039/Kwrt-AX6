@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+work_root="${WORK_ROOT:-${repo_root}/.work}"
+kwrt_dir="${work_root}/kwrt-upstream"
+openwrt_dir="${work_root}/openwrt"
+kwrt_ref="$(tr -d '[:space:]' < "${repo_root}/upstream/KWRT_REF")"
+
+##
+# @brief 从指定仓库稀疏复制构建所需路径。
+# @param $1 分支名或提交号。
+# @param $2 Git 仓库地址。
+# @param $3... 需要复制的路径。
+# @return 成功返回 0，失败返回非零值。
+git_clone_path() {
+	local ref="$1"
+	local remote="$2"
+	local copy_mode="tree"
+	local temp_dir
+	local root_dir="$PWD"
+	shift 2
+	if [[ "${1:-}" == "mv" ]]; then
+		copy_mode="contents"
+		shift
+	fi
+
+	temp_dir="$(mktemp -d)"
+	git clone --filter=blob:none --sparse "$remote" "$temp_dir"
+	git -C "$temp_dir" checkout "$ref"
+	git -C "$temp_dir" sparse-checkout set "$@"
+	if [[ "$copy_mode" == "contents" ]]; then
+		for source_path in "$@"; do
+			mkdir -p "${root_dir}/${source_path}"
+			cp -Rn "${temp_dir}/${source_path}/." "${root_dir}/${source_path}/"
+		done
+	else
+		cp -Rn "${temp_dir}/." "$root_dir/"
+	fi
+	rm -rf "$temp_dir"
+}
+
+export -f git_clone_path
+export REPO_TOKEN="${REPO_TOKEN:-}"
+export TARGET="qualcommax_ipq807x"
+
+case "$work_root" in
+	"${repo_root}/.work"|/mnt/kwrt-ax6)
+		;;
+	*)
+		echo "错误：拒绝清理未授权的工作目录：${work_root}" >&2
+		exit 1
+		;;
+esac
+
+rm -rf "$work_root"
+mkdir -p "$work_root"
+
+git clone https://github.com/kiddin9/Kwrt.git "$kwrt_dir"
+git -C "$kwrt_dir" checkout "$kwrt_ref"
+git clone --branch openwrt-25.12 https://github.com/openwrt/openwrt.git "$openwrt_dir"
+
+mkdir -p "${openwrt_dir}/devices/common" "${openwrt_dir}/devices/qualcommax_ipq807x"
+cp -R "${kwrt_dir}/devices/common/." "${openwrt_dir}/devices/common/"
+cp -R "${kwrt_dir}/devices/qualcommax_ipq807x/." "${openwrt_dir}/devices/qualcommax_ipq807x/"
+
+cd "$openwrt_dir"
+bash devices/common/diy.sh
+bash devices/qualcommax_ipq807x/diy.sh
+
+mkdir -p devices/qualcommax_ipq807x/patches
+cp -Rn devices/common/patches/. devices/qualcommax_ipq807x/patches/
+
+while IFS= read -r patch_file; do
+	patch -d . --no-backup-if-mismatch --fuzz=1 -p1 -i "$patch_file"
+done < <(find devices/qualcommax_ipq807x/patches -maxdepth 1 -type f -name '*.patch' ! -name '*.revert.patch' ! -name '*.bin.patch' | sort)
+
+git apply --check "${repo_root}/patches/100-redmi-ax6-stock-512m.patch"
+git apply "${repo_root}/patches/100-redmi-ax6-stock-512m.patch"
+
+cp devices/common/.config .config
+sed -i \
+	-e '/^CONFIG_TARGET_MULTI_PROFILE=/d' \
+	-e '/^CONFIG_TARGET_ALL_PROFILES=/d' \
+	-e '/^CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_/d' \
+	.config
+cat "${repo_root}/configs/ax6-512m.config" >> .config
+
+make defconfig
+"${repo_root}/scripts/validate-source.sh" "$openwrt_dir"
+
+jobs="${BUILD_JOBS:-$(( $(nproc) + 1 ))}"
+make -j"$jobs" || make -j1 V=s
+
+"${repo_root}/scripts/collect-artifacts.sh" "$openwrt_dir" "${repo_root}/artifacts"
