@@ -18,27 +18,22 @@ kwrt_ref="$(tr -d '[:space:]' < "${repo_root}/upstream/KWRT_REF")"
 git_clone_path() {
 	local ref="$1"
 	local remote="$2"
-	local copy_mode="tree"
 	local temp_dir
 	local root_dir="$PWD"
 	shift 2
 	if [[ "${1:-}" == "mv" ]]; then
-		copy_mode="contents"
 		shift
 	fi
 
 	temp_dir="$(mktemp -d)"
 	git clone --filter=blob:none --sparse "$remote" "$temp_dir"
 	git -C "$temp_dir" checkout "$ref"
+	git -C "$temp_dir" sparse-checkout init --cone
 	git -C "$temp_dir" sparse-checkout set "$@"
-	if [[ "$copy_mode" == "contents" ]]; then
-		for source_path in "$@"; do
-			mkdir -p "${root_dir}/${source_path}"
-			cp -Rn "${temp_dir}/${source_path}/." "${root_dir}/${source_path}/"
-		done
-	else
-		cp -Rn "${temp_dir}/." "$root_dir/"
-	fi
+	for source_path in "$@"; do
+		mkdir -p "${root_dir}/${source_path}"
+		cp -Rn "${temp_dir}/${source_path}/." "${root_dir}/${source_path}/"
+	done
 	rm -rf "$temp_dir"
 }
 
@@ -76,6 +71,9 @@ bash devices/common/diy.sh
 bash devices/qualcommax_ipq807x/diy.sh
 
 test -d feeds/kiddin9
+test -f target/linux/qualcommax/Makefile
+grep -q '^KERNEL_PATCHVER:=' target/linux/qualcommax/Makefile
+test -f target/linux/generic/kernel-6.12
 
 mkdir -p devices/qualcommax_ipq807x/patches
 cp -Rn devices/common/patches/. devices/qualcommax_ipq807x/patches/
