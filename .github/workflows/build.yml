@@ -51,15 +51,15 @@ jobs:
       - name: Build firmware
         env:
           REPO_TOKEN: ${{ github.token }}
-          WORK_ROOT: /mnt/kwrt-ax6
+          WORK_ROOT: ${{ github.workspace }}/.work
+          BUILD_STORAGE: /mnt/kwrt-ax6/build_dir
         run: |
-          sudo mkdir -p /mnt/kwrt-ax6
-          sudo chown "${USER}:${USER}" /mnt/kwrt-ax6
+          sudo mkdir -p -m 0777 /mnt/kwrt-ax6/build_dir
           ./scripts/build.sh
 
       - name: Validate generated DTB
         run: |
-          dtb="$(find /mnt/kwrt-ax6/openwrt/build_dir -type f -name '*ax6-stock-512m.dtb' -print -quit)"
+          dtb="$(find -L "${GITHUB_WORKSPACE}/.work/openwrt/build_dir" -type f -name '*ax6-stock-512m.dtb' -print -quit)"
           test -n "$dtb"
           dtc -I dtb -O dts "$dtb" > /tmp/ax6-stock-512m.dts
           grep -Fq 'redmi,ax6-stock-512m' /tmp/ax6-stock-512m.dts

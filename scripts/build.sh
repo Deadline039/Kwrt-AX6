@@ -6,6 +6,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work_root="${WORK_ROOT:-${repo_root}/.work}"
 kwrt_dir="${work_root}/kwrt-upstream"
 openwrt_dir="${work_root}/openwrt"
+build_storage="${BUILD_STORAGE:-}"
 kwrt_ref="$(tr -d '[:space:]' < "${repo_root}/upstream/KWRT_REF")"
 
 ##
@@ -60,6 +61,11 @@ rm -rf "$kwrt_dir" "$openwrt_dir"
 git clone https://github.com/kiddin9/Kwrt.git "$kwrt_dir"
 git -C "$kwrt_dir" checkout "$kwrt_ref"
 git clone --branch openwrt-25.12 https://github.com/openwrt/openwrt.git "$openwrt_dir"
+
+if [[ -n "$build_storage" ]]; then
+	test -d "$build_storage"
+	ln -s "$build_storage" "${openwrt_dir}/build_dir"
+fi
 
 mkdir -p "${openwrt_dir}/devices/common" "${openwrt_dir}/devices/qualcommax_ipq807x"
 cp -R "${kwrt_dir}/devices/common/." "${openwrt_dir}/devices/common/"
