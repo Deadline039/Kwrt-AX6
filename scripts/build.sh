@@ -106,9 +106,11 @@ cp devices/common/.config .config
 sed -i \
 	-e '/^CONFIG_TARGET_MULTI_PROFILE=/d' \
 	-e '/^CONFIG_TARGET_ALL_PROFILES=/d' \
+	-e '/^CONFIG_ALL_NONSHARED=/d' \
 	-e '/^CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_/d' \
 	.config
 cat "${repo_root}/configs/ax6-512m.config" >> .config
+printf '%s\n' 'CONFIG_ALL_NONSHARED=n' >> .config
 
 make defconfig
 "${repo_root}/scripts/validate-source.sh" "$openwrt_dir"
