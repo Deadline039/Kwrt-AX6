@@ -6,8 +6,10 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work_root="${WORK_ROOT:-${repo_root}/.work}"
 kwrt_dir="${work_root}/kwrt-upstream"
 openwrt_dir="${work_root}/openwrt"
+op_packages_dir="${work_root}/op-packages"
 build_storage="${BUILD_STORAGE:-}"
 kwrt_ref="$(tr -d '[:space:]' < "${repo_root}/upstream/KWRT_REF")"
+op_packages_ref="$(tr -d '[:space:]' < "${repo_root}/upstream/OP_PACKAGES_REF")"
 
 ##
 # @brief 从指定仓库稀疏复制构建所需路径。
@@ -51,11 +53,13 @@ case "$work_root" in
 esac
 
 mkdir -p "$work_root"
-rm -rf "$kwrt_dir" "$openwrt_dir"
+rm -rf "$kwrt_dir" "$openwrt_dir" "$op_packages_dir"
 
 git clone https://github.com/kiddin9/Kwrt.git "$kwrt_dir"
 git -C "$kwrt_dir" checkout "$kwrt_ref"
 git clone --branch openwrt-25.12 https://github.com/openwrt/openwrt.git "$openwrt_dir"
+git clone --filter=blob:none https://github.com/kiddin9/op-packages.git "$op_packages_dir"
+git -C "$op_packages_dir" checkout "$op_packages_ref"
 
 if [[ -n "$build_storage" ]]; then
 	test -d "$build_storage"
@@ -65,6 +69,8 @@ fi
 mkdir -p "${openwrt_dir}/devices/common" "${openwrt_dir}/devices/qualcommax_ipq807x"
 cp -R "${kwrt_dir}/devices/common/." "${openwrt_dir}/devices/common/"
 cp -R "${kwrt_dir}/devices/qualcommax_ipq807x/." "${openwrt_dir}/devices/qualcommax_ipq807x/"
+sed -i "s#https://github.com/kiddin9/op-packages.git;main#file://${op_packages_dir}#" \
+	"${openwrt_dir}/devices/common/diy.sh"
 
 cd "$openwrt_dir"
 bash devices/common/diy.sh
