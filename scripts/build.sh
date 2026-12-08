@@ -8,6 +8,7 @@ kwrt_dir="${work_root}/kwrt-upstream"
 openwrt_dir="${work_root}/openwrt"
 build_storage="${BUILD_STORAGE:-}"
 kwrt_ref="$(tr -d '[:space:]' < "${repo_root}/upstream/KWRT_REF")"
+op_packages_ref="$(tr -d '[:space:]' < "${repo_root}/upstream/OP_PACKAGES_REF")"
 
 ##
 # @brief 从指定仓库稀疏复制构建所需路径。
@@ -70,6 +71,11 @@ fi
 mkdir -p "${openwrt_dir}/devices/common" "${openwrt_dir}/devices/qualcommax_ipq807x"
 cp -R "${kwrt_dir}/devices/common/." "${openwrt_dir}/devices/common/"
 cp -R "${kwrt_dir}/devices/qualcommax_ipq807x/." "${openwrt_dir}/devices/qualcommax_ipq807x/"
+
+sed -i \
+	"s#op-packages.git;main#op-packages.git;${op_packages_ref}#" \
+	"${openwrt_dir}/devices/common/diy.sh"
+grep -Fq "op-packages.git;${op_packages_ref}" "${openwrt_dir}/devices/common/diy.sh"
 
 cd "$openwrt_dir"
 bash devices/common/diy.sh
