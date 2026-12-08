@@ -52,7 +52,10 @@ jobs:
         env:
           REPO_TOKEN: ${{ github.token }}
           WORK_ROOT: /mnt/kwrt-ax6
-        run: ./scripts/build.sh
+        run: |
+          sudo mkdir -p /mnt/kwrt-ax6
+          sudo chown "${USER}:${USER}" /mnt/kwrt-ax6
+          ./scripts/build.sh
 
       - name: Validate generated DTB
         run: |
