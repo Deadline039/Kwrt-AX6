@@ -54,8 +54,8 @@ case "$work_root" in
 		;;
 esac
 
-rm -rf "$work_root"
 mkdir -p "$work_root"
+rm -rf "$kwrt_dir" "$openwrt_dir"
 
 git clone https://github.com/kiddin9/Kwrt.git "$kwrt_dir"
 git -C "$kwrt_dir" checkout "$kwrt_ref"
