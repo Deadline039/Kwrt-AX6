@@ -16,7 +16,7 @@ NAND 尾部保留 `0x00f40000`（15.25 MiB），与原 128 MiB 布局的尾部�
 ## 构建内容
 
 - 使用固定版本的 `kiddin9/Kwrt` common 配置、补丁和软件包选择。
-- `kiddin9/op-packages` 固定到与该 Kwrt 版本同期的提交，避免滚动同步导致 Kconfig 循环依赖。
+- `kiddin9/op-packages` 按 Kwrt 原流程从 `main` feed 安装。
 - 使用 OpenWrt `openwrt-25.12` 作为基础源码。
 - IPQ807x、NSS、无线驱动和设备源码继续由 Kwrt 配方从 LiBwrt 等上游拉取。
 - 只生成 `redmi_ax6-stock-512m` 设备镜像，不生成其他路由器固件。
