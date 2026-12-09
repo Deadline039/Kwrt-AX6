@@ -17,6 +17,12 @@ if [[ -z "$firmware_file" ]]; then
 fi
 
 cp "$firmware_file" "$artifact_dir/"
+factory_file="$(find "$target_dir" -maxdepth 1 -type f -name '*redmi_ax6-stock-512m*squashfs-factory.ubi' -print -quit)"
+if [[ -z "$factory_file" ]]; then
+	echo "错误：没有找到 AX6 512M factory UBI 固件。" >&2
+	exit 1
+fi
+cp "$factory_file" "$artifact_dir/"
 cp "${openwrt_dir}/.config" "$artifact_dir/build.config"
 cp "${target_dir}/sha256sums" "$artifact_dir/upstream-sha256sums"
 
@@ -38,7 +44,7 @@ fi
 
 (
 	cd "$artifact_dir"
-	sha256sum "$(basename "$firmware_file")" > SHA256SUMS
+	sha256sum "$(basename "$firmware_file")" "$(basename "$factory_file")" > SHA256SUMS
 )
 
 echo "固件产物已保存到 ${artifact_dir}。"

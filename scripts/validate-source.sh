@@ -21,9 +21,4 @@ if ! grep -Fq 'CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_redmi_ax6-stock-51
 	exit 1
 fi
 
-if grep -Fq 'CONFIG_TARGET_ALL_PROFILES=y' "${openwrt_dir}/.config"; then
-	echo "错误：配置意外启用了全部设备镜像。" >&2
-	exit 1
-fi
-
 echo "AX6 512M 源码和分区配置检查通过。"

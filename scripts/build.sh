@@ -89,12 +89,7 @@ while IFS= read -r patch_file; do
 done < <(find "${repo_root}/patches" -maxdepth 1 -type f -name '*.patch' | sort)
 
 cp devices/common/.config .config
-sed -i \
-	-e '/^CONFIG_TARGET_MULTI_PROFILE=/d' \
-	-e '/^CONFIG_TARGET_ALL_PROFILES=/d' \
-	-e '/^CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_/d' \
-	.config
-cat "${repo_root}/configs/ax6-512m.config" >> .config
+cat devices/qualcommax_ipq807x/.config >> .config
 
 make defconfig
 "${repo_root}/scripts/validate-source.sh" "$openwrt_dir"
