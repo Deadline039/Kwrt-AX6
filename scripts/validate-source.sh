@@ -21,4 +21,20 @@ if ! grep -Fq 'CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_redmi_ax6-stock-51
 	exit 1
 fi
 
+for expected in \
+	'CONFIG_ATH11K_NSS_SUPPORT=y' \
+	'CONFIG_PACKAGE_MAC80211_NSS_SUPPORT=y' \
+	'CONFIG_PACKAGE_kmod-qca-nss-drv=y' \
+	'CONFIG_ATH11K_MEM_PROFILE_512M=y'; do
+	if ! grep -Fq "$expected" "${openwrt_dir}/.config"; then
+		echo "AX6 无线加速配置缺少：$expected" >&2
+		exit 1
+	fi
+done
+
+if grep -Fq 'CONFIG_TARGET_ALL_PROFILES=y' "${openwrt_dir}/.config"; then
+	echo 'AX6 构建意外启用了全部设备镜像。' >&2
+	exit 1
+fi
+
 echo "AX6 512M 源码和分区配置检查通过。"

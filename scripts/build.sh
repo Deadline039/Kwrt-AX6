@@ -91,6 +91,14 @@ done < <(find "${repo_root}/patches" -maxdepth 1 -type f -name '*.patch' | sort)
 cp devices/common/.config .config
 printf '\n' >> .config
 cat devices/qualcommax_ipq807x/.config >> .config
+sed -i \
+	-e '/^CONFIG_TARGET_MULTI_PROFILE=/d' \
+	-e '/^CONFIG_TARGET_ALL_PROFILES=/d' \
+	-e '/^CONFIG_ALL_NONSHARED=/d' \
+	-e '/^CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_/d' \
+	.config
+printf '\n' >> .config
+cat "${repo_root}/configs/ax6-512m.config" >> .config
 
 make defconfig
 # 与 Kwrt 官方 IPQ807x CI 一致：关闭不参与设备固件的模块化无线驱动。
