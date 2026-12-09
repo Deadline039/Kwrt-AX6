@@ -93,6 +93,10 @@ printf '\n' >> .config
 cat devices/qualcommax_ipq807x/.config >> .config
 
 make defconfig
+# 与 Kwrt 官方 IPQ807x CI 一致：关闭不参与设备固件的模块化无线驱动。
+sed -n '/# Wireless Drivers/,/# end of Wireless Drivers/p' .config | sed 's/=m/=n/' >> .config
+sed -i 's/\(kmod-qca.*\)=m/\1=n/' .config
+make defconfig
 "${repo_root}/scripts/validate-source.sh" "$openwrt_dir"
 
 jobs="${BUILD_JOBS:-$(( $(nproc) + 1 ))}"
