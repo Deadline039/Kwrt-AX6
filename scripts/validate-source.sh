@@ -5,11 +5,21 @@ set -euo pipefail
 openwrt_dir="${1:?请提供 OpenWrt 源码目录}"
 dts_file="${openwrt_dir}/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq8071-ax6-stock-512m.dts"
 
-test -f "$dts_file"
-grep -Fq 'compatible = "redmi,ax6-stock-512m", "qcom,ipq8074";' "$dts_file"
-grep -Fq 'reg = <0x00a00000 0x1e640000>;' "$dts_file"
-grep -Fq 'reg = <0x1f040000 0x80000>;' "$dts_file"
-grep -Fq 'CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_redmi_ax6-stock-512m=y' "${openwrt_dir}/.config"
+for expected in \
+	'compatible = "redmi,ax6-stock-512m", "qcom,ipq8074";' \
+	'reg = <0x00a00000 0x1e640000>;' \
+	'reg = <0x1f040000 0x80000>;'; do
+	if ! grep -Fq "$expected" "$dts_file"; then
+		echo "AX6 DTS 缺少：$expected" >&2
+		exit 1
+	fi
+done
+
+if ! grep -Fq 'CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_redmi_ax6-stock-512m=y' "${openwrt_dir}/.config"; then
+	echo 'AX6 512M profile 未在 defconfig 中启用，相关配置：' >&2
+	grep -E 'TARGET_(qualcommax|DEVICE_qualcommax_ipq807x_DEVICE_redmi_ax6)' "${openwrt_dir}/.config" >&2 || true
+	exit 1
+fi
 
 if grep -Fq 'CONFIG_TARGET_ALL_PROFILES=y' "${openwrt_dir}/.config"; then
 	echo "错误：配置意外启用了全部设备镜像。" >&2
