@@ -1,8 +1,11 @@
 # Kwrt for Redmi AX6 with 512 MiB NAND
 
-这是 Redmi AX6 stock-layout 的专用 Kwrt 构建仓库，目标硬件为 512 MiB、2 KiB page、64 B OOB、128 KiB eraseblock 的 NAND。
+这是 Redmi AX6 的自定义 Kwrt 构建仓库，目标硬件为 512 MiB、2 KiB page、64 B OOB、128 KiB eraseblock 的 NAND。
 
-## 分区布局
+> **扩容结论：只为使用 512 MiB NAND 容量时，不需要编译本仓库的专用固件。**
+> 2026-12-10 已在原版 Kwrt 的 `redmi_ax6-stock` 固件上验证：修正 NAND 中两份 MIBIB 分区表后，`rootfs` 为 486.25 MiB，overlay 为 374.9 MiB。原版固件可以使用扩容后的分区。
+
+## 已验证的分区布局
 
 引导区前 10 MiB 保持不变，`rootfs` 从 `0x00a00000` 扩展到 `0x1f040000`：
 
@@ -13,7 +16,7 @@
 
 NAND 尾部保留 `0x00f40000`（15.25 MiB），与原 128 MiB 布局的尾部保留量相同。
 
-## 构建内容
+## 可选的自定义构建
 
 - 使用固定版本的 `kiddin9/Kwrt` common 配置、补丁和软件包选择。
 - `kiddin9/op-packages` 按 Kwrt 原流程从 `main` feed 安装。
@@ -34,6 +37,6 @@ NAND 尾部保留 `0x00f40000`（15.25 MiB），与原 128 MiB 布局的尾部�
 
 ## 升级注意事项
 
-首次从普通 `redmi,ax6-stock` 固件迁移时建议不保留配置。刷入后设备名变为 `redmi,ax6-stock-512m`，后续只使用本仓库生成的 `sysupgrade.bin`。
+只为扩容 NAND 时，可继续使用原版 `redmi_ax6-stock` 固件；关键是 MIBIB 的主、副两份分区表都采用 512 MiB 布局，且首次刷机前清除整个新 `rootfs` 范围内的旧 UBI 数据。只修改 DTS 或只修改 MIBIB 的第一份分区表不能完成这一步。
 
-不要再刷普通 128 MiB/stock-layout 固件。扩容后的 UBI 可能跨越原 102.25 MiB 边界，普通固件重新把 `rootfs` 识别成旧大小后可能无法挂载，而不只是容量缩小。
+本仓库固件使用独立的 `redmi,ax6-stock-512m` 设备名和固定分区 DTS，仅在需要这套自定义构建时使用。已验证原版 Kwrt 在双副本 MIBIB 生效后也能识别完整容量；此前“不要再刷普通 stock-layout 固件”的提示不正确。
