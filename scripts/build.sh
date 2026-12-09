@@ -53,7 +53,7 @@ esac
 mkdir -p "$work_root"
 rm -rf "$kwrt_dir" "$openwrt_dir"
 
-git clone https://github.com/kiddin9/Kwrt.git "$kwrt_dir"
+git clone --branch 25.12 https://github.com/kiddin9/Kwrt.git "$kwrt_dir"
 git -C "$kwrt_dir" checkout "$kwrt_ref"
 git clone --branch openwrt-25.12 https://github.com/openwrt/openwrt.git "$openwrt_dir"
 
