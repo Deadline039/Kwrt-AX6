@@ -89,6 +89,7 @@ while IFS= read -r patch_file; do
 done < <(find "${repo_root}/patches" -maxdepth 1 -type f -name '*.patch' | sort)
 
 cp devices/common/.config .config
+printf '\n' >> .config
 cat devices/qualcommax_ipq807x/.config >> .config
 
 make defconfig
